@@ -6,7 +6,7 @@ import math
 import shutil
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +14,7 @@ import parselmouth
 import soundfile as sf
 from scipy import ndimage, signal
 
+from ._bleed import backing_bleed_frames
 from ._psola import shift_voice
 from .media_process import run_tool
 
@@ -385,8 +386,15 @@ def process_audio(
     targets = [note["hz"] for note, _ in entries]
     low = max(38.0, min(65.0, min(targets) * 0.74))
     high = min(1400.0, max(740.0, max(targets) * 1.45))
-    before = _track(orig, rate, low, high)
-    t = before.times
+    raw_pitch = _track(orig, rate, low, high)
+    t = raw_pitch.times
+    bleed = np.zeros(len(t), dtype=bool)
+    if mode in ("demucs_residual", "supplied_vocal_residual"):
+        bleed = backing_bleed_frames(
+            orig, guitar, rate, t, raw_pitch.midi, raw_pitch.valid
+        )
+    before = replace(raw_pitch, valid=raw_pitch.valid & ~bleed)
+    hidden_pitch = bleed.copy()
     curve = np.zeros_like(t)
     ranges = []
     counts = {
@@ -395,6 +403,7 @@ def process_audio(
         "insufficient_pitch": 0,
         "kept": 0,
         "large_leap": 0,
+        "backing_bleed": 0,
     }
     for note, char in entries:
         start, end = note["start"], note["end"]
@@ -402,8 +411,16 @@ def process_audio(
         goal = 69 + 12 * math.log2(hz / 440)
         note["target"] = round(goal, 4)
         center = _estimate(before, note)
+        originally_voiced, _ = _segment(raw_pitch, start, end)
+        # Brief coincidences can occur when voice and accompaniment are in tune.
+        # Require persistent agreement before leaving the whole note untouched.
+        flagged = np.count_nonzero(bleed[originally_voiced])
         if char.get("keepOriginal") or note.get("keepOriginal") or strength == 0:
             status = "kept"
+        elif flagged >= 6 and 3 * flagged >= 2 * len(originally_voiced):
+            status = "backing_bleed"
+            a, b = np.searchsorted(t, [start, end])
+            hidden_pitch[a:b] = True
         elif center is None:
             status = "insufficient_pitch"
         elif abs(goal - center) > 10:
@@ -440,6 +457,10 @@ def process_audio(
         wet, details = shift_voice(orig, rate, t, curve, low, high)
         wet = _match_level(orig, wet, rate)
     weight = _sample_mask(n, rate, ranges)
+    if bleed.any():
+        # Preserve the original mix during leakage inside an otherwise editable
+        # note. Interpolate between frame centres to avoid switching abruptly.
+        weight *= np.interp(np.arange(n) / rate, t, (~bleed).astype(float))
     delta = (wet - orig) * weight[:, None]
     # In independent mode a mono vocal can be centered in a stereo backing.
     delta, clipped = _prevent_clipping(mix, np.broadcast_to(delta, mix.shape), rate)
@@ -448,6 +469,8 @@ def process_audio(
     tuned = np.asarray(orig + delta, dtype=np.float32)
     result = np.asarray(mix + (tuned - orig), dtype=np.float32)
     after = _track(tuned, rate, low, high)
+    before.valid &= ~hidden_pitch
+    after.valid &= ~hidden_pitch
     data["trace"], data["tunedTrace"] = before.trace(), after.trace()
     pre, post = [], []
     frame_pre, frame_post = [], []

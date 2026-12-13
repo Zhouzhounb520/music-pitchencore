@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "music-pitchencore"
-version = "0.1.2"
+version = "0.1.3"
 description = "Practice singing with score-guided pitch correction and phrase-by-phrase playback of your own voice."
 readme = "README.md"
 requires-python = ">=3.10"

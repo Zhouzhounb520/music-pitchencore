@@ -31,6 +31,7 @@ function segment(kind, entirePhrase=false) {
     kind !== 'ref' && lastNote === w.notes.length - 1 ? w.audioEnd : ns.at(-1).end];
 }
 function infoText(n) {
+  if (n.correctionStatus === 'backing_bleed') return '伴奏串音，已保留原声。请对照目标音试听。';
   if (n.ornament) return '短装饰音，按谱试听';
   if (n.delta == null) return n.variable ? '原唱有滑音，可看曲线' : '未测得可靠原唱音高';
   const d = Math.abs(n.delta);
