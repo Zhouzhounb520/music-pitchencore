@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>弹唱修音前后试听</title>
+<style>body{font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;background:#f5f4ed;color:#17362f;max-width:730px;margin:48px auto;padding:0 16px}h1{font-size:clamp(26px,5vw,38px);margin:0}main{padding:20px;border:1px solid #c4d4c8;border-radius:14px;background:#fffefa}button,select{font:inherit;padding:7px 12px;border:1px solid #b4c9bb;border-radius:6px;background:white;color:#193e32;margin:2px}button[aria-pressed=true]{background:#205c49;color:white}input,select{width:100%;box-sizing:border-box}p{margin:10px 0}output{color:#53685e}a{color:#21624c}</style>
+<h1>弹唱修音前后试听</h1><p id="title"></p><main><label>跳到乐句<select id="phr"></select></label><p><input id="seek" type="range" aria-label="播放位置" min="0" max="1" step=".01" value="0"></p><div><button id="play">播放</button><button id="original" aria-pressed="true">原弹唱</button><button id="corrected" aria-pressed="false">修音弹唱</button></div><output id="time"></output></main>
+<p>两版共用同一播放位置和试听增益。可在长音、扫弦和换气处来回切换。</p><a href="practice.html">打开逐字练习</a>
+<script id="data" type="application/json">@@DATA@@</script><script>
+const $=id=>document.getElementById(id),data=JSON.parse($('data').textContent),ids=['original','corrected'];
+let ctx,ready,buf={},src=[],gains=[],sel=0,at=0,when=0,playing=false,generation=0,duration=0;
+$('title').textContent=data.title;data.phrases.forEach(([label,t],i)=>$('phr').add(new Option((i+1)+'　'+label,t)));
+async function load(){ctx??=new AudioContext();await ctx.resume();ready??=Promise.all(ids.map(async id=>{let b=Uint8Array.from(atob(data.audio[id]),u=>u.charCodeAt(0));buf[id]=await ctx.decodeAudioData(b.buffer)}));await ready;duration=Math.min(...ids.map(id=>buf[id].duration));$('seek').max=duration}
+function pos(){return playing?Math.min(duration,at+Math.max(0,ctx.currentTime-when)):at}
+function stop(){generation++;at=pos();playing=false;for(const s of src){try{s.stop();s.disconnect()}catch{}}for(const g of gains)g.disconnect();src=[];gains=[];$('play').textContent='播放'}
+async function start(){stop();const id=generation;try{await load();if(id!==generation)return;if(at>=duration-.005)at=0;when=ctx.currentTime+.025;ids.forEach((k,i)=>{let s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf[k];s.connect(g).connect(ctx.destination);g.gain.value=i===sel?1:0;s.start(when,at);src.push(s);gains.push(g)});playing=true;$('play').textContent='暂停'}catch(e){$('time').textContent=e.message}}
+function choose(i){sel=i;ids.forEach((k,j)=>{$(k).setAttribute('aria-pressed',j===sel);if(playing){let a=gains[j].gain;a.cancelScheduledValues(ctx.currentTime);a.setValueAtTime(a.value,ctx.currentTime);a.linearRampToValueAtTime(j===sel?1:0,ctx.currentTime+.012)}})}
+function seek(t){let active=playing;stop();at=+t;if(active)start()}
+$('play').onclick=()=>playing?stop():start();ids.forEach((k,i)=>$(k).onclick=()=>choose(i));$('phr').onchange=()=>seek($('phr').value);$('seek').oninput=()=>seek($('seek').value);
+function draw(){if(duration){let p=pos();$('seek').value=p;$('time').textContent=p.toFixed(2)+' / '+duration.toFixed(2)+' 秒';if(playing&&p>=duration)stop()}requestAnimationFrame(draw)}draw();
+</script></html>

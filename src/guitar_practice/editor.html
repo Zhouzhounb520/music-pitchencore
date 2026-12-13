@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>校准旋律与字界</title>
+<style>body{background:#f5f4ed;color:#19372e;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;max-width:780px;margin:35px auto;padding:0 16px}h1{font-size:30px;margin:0}h2{font-size:19px;margin:4px 0 8px}section{background:#fffefa;border:1px solid #d1d9cf;padding:17px;border-radius:10px;margin:14px 0}button,select,input{font:inherit;max-width:100%}button,select,input[type=number]{border:1px solid #a9bcae;background:#fff;padding:4px 10px;border-radius:4px}button{cursor:pointer}button[aria-pressed=true],#save{color:white;background:#205d4a}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:7px 0}audio,select,input[type=range]{width:100%}input[type=number]{width:6em}.quiet{color:#52665b;font-size:14px}output{display:block}#status{min-height:24px}.row{padding:4px 0;border-top:1px solid #e5e9e1}</style>
+<h1>校准旋律与字界</h1><p id="title"></p><audio id="media" src="/media" controls></audio>
+<section><label>选一句<select id="phr"></select></label><div id="words" class="line"></div>
+<div class="line"><button id="sample">听当前字原片</button><button id="tone">听目标音</button><button id="both">原片和目标音一起听</button><button id="stop">停止</button></div></section>
+<section><h2 id="word"></h2><label>发音起点（秒）<input type="range" id="a" step=".005"><input type="number" id="an" step=".005"></label>
+<p><label>发音终点（秒）<input type="range" id="b" step=".005"><input type="number" id="bn" step=".005"></label></p>
+<div class="quiet">发音起止用于截取本人原声，可包含辅音。下方音符起止用于修音和目标旋律；可在原片上定位后填写秒数。</div><div id="notes"></div>
+<label><input type="checkbox" id="keep">这个字保留原唱</label></section>
+<section><h2>整段调高</h2><div class="line"><label>相对当前词谱移调 <input type="number" id="shift" step=".01" value="0"> 半音</label><button id="apply">应用</button></div><span class="quiet">例如谱面降 A、现场 G，填 −1。整体再低 20 音分则填 −1.20。改后请与原片一起试听。</span></section>
+<button id="save">保存校准词谱</button><output id="status" role="status"></output>
+<script>
+const $=id=>document.getElementById(id);let score,pi=0,ci=0,ctx,osc=[],timer;
+function stop(){clearTimeout(timer);$('media').pause();osc.forEach(s=>{try{s.stop()}catch{}});osc=[]}
+function current(){return score.phrases[pi].chars[ci]}
+function show(){
+ const p=score.phrases[pi],c=current(); $('phr').value=pi;$('word').textContent='“'+c.char+'”的时间与音高';
+ $('words').replaceChildren(...p.chars.map((q,i)=>{const b=document.createElement('button');b.textContent=q.char;b.setAttribute('aria-pressed',i===ci);b.onclick=()=>{stop();ci=i;show()};return b}));
+ for(const [id,field] of [['a','audioStart'],['b','audioEnd']]){const slider=$(id),num=$(id+'n');slider.min=Math.max(0,Math.min(c.start,c.audioStart)-1);slider.max=Math.max(c.end,c.audioEnd)+1;
+ slider.value=num.value=c[field];slider.oninput=()=>{c[field]=+slider.value;num.value=c[field]};num.onchange=()=>{c[field]=+num.value;show()}}
+ $('keep').checked=!!c.keepOriginal;$('keep').onchange=()=>{c.keepOriginal=$('keep').checked};
+ $('notes').replaceChildren(...c.notes.map((n,i)=>{const div=document.createElement('div');div.className='row';div.append('音 '+(i+1)+'　');
+ for(const [field,label] of [['start','起'],['end','止'],['hz','Hz']]){const el=document.createElement('input');el.type='number';el.step=field==='hz'?'.1':'.005';el.value=n[field];el.onchange=()=>{n[field]=+el.value;if(field==='hz'){delete n.target;delete n.name;delete n.degree}};div.append(label+' ',el,' ')}return div}));
+}
+async function play(mode){
+ stop();const c=current(),start=mode==='tone'?c.notes[0].start:Math.min(c.audioStart,c.notes[0].start),end=mode==='tone'?c.notes.at(-1).end:Math.max(c.audioEnd,c.notes.at(-1).end);
+ if(mode!=='orig'){ctx??=new AudioContext();await ctx.resume()}
+ if(mode!=='tone'){$('media').currentTime=start;await $('media').play()}
+ if(mode!=='orig'){const now=ctx.currentTime;for(const n of c.notes){const o=ctx.createOscillator(),g=ctx.createGain(),a=now+n.start-start,b=now+n.end-start;o.frequency.value=n.hz;g.gain.setValueAtTime(.0,a);g.gain.linearRampToValueAtTime(.17,a+Math.min(.008,(b-a)/3));g.gain.setValueAtTime(.17,b-Math.min(.012,(b-a)/3));g.gain.linearRampToValueAtTime(0,b);o.connect(g).connect(ctx.destination);o.start(a);o.stop(b);osc.push(o)}}
+ timer=setTimeout(stop,Math.max(0,(end-start)*1000));
+}
+$('sample').onclick=()=>play('orig');$('tone').onclick=()=>play('tone');$('both').onclick=()=>play('both');$('stop').onclick=stop;
+$('apply').onclick=()=>{const st=+$('shift').value;if(!Number.isFinite(st)||Math.abs(st)>24)return;const f=2**(st/12);score.tonicHz*=f;for(const p of score.phrases)for(const c of p.chars)for(const n of c.notes){n.hz*=f;delete n.target;delete n.name} $('shift').value=0;show()};
+$('save').onclick=async()=>{try{const response=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json','X-Editor-Token':'__SAVE_TOKEN__'},body:JSON.stringify(score)});$('status').textContent=(response.ok?'已保存　':'请检查　')+await response.text()}catch(e){$('status').textContent=e.message}};
+fetch('/score').then(r=>r.json()).then(s=>{score=s;$('title').textContent=s.title;
+ s.phrases.forEach((p,i)=>$('phr').add(new Option((i+1)+'　'+p.text,i)));$('phr').onchange=()=>{stop();pi=+$('phr').value;ci=0;show()};show()});
+</script></html>

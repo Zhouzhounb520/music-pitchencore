@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "guitar-vocal-practice"
+version = "0.1.0"
+description = "Turn a guitar and vocal performance into a score-guided personal practice lesson."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "GPL-3.0-or-later"}
+dependencies = ["numpy>=1.24", "scipy>=1.10", "soundfile>=0.12", "praat-parselmouth>=0.4.3", "Pillow>=10"]
+
+[project.optional-dependencies]
+separation = ["demucs>=4.0,<5","torchaudio<2.9","torch<2.9"]
+
+[project.scripts]
+guitar-practice = "guitar_practice.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+guitar_practice = ["*.html","*.js"]

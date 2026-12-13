@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="4.0">
+  <work><work-title>弦上回声 · 第一句</work-title></work>
+  <part-list><score-part id="P1"><part-name>旋律</part-name></score-part></part-list>
+  <part id="P1"><measure number="1" implicit="yes">
+    <attributes><divisions>100</divisions><key><fifths>2</fifths></key></attributes>
+    <direction><sound tempo="60"/></direction>
+    <note><rest/><duration>170</duration></note>
+    <note><pitch><step>D</step><octave>4</octave></pitch><duration>90</duration><lyric><text>轻</text></lyric></note>
+    <note><rest/><duration>22</duration></note>
+    <note><pitch><step>E</step><octave>4</octave></pitch><duration>90</duration><lyric><text>轻</text></lyric></note>
+    <note><rest/><duration>22</duration></note>
+    <note><pitch><step>F</step><alter>1</alter><octave>4</octave></pitch><duration>90</duration><lyric><text>拨</text></lyric></note>
+    <note><rest/><duration>22</duration></note>
+    <note><pitch><step>E</step><octave>4</octave></pitch><duration>68</duration><lyric><text>弦</text><extend type="start"/></lyric></note>
+    <note><pitch><step>D</step><octave>4</octave></pitch><duration>68</duration><lyric><extend type="stop"/></lyric></note>
+  </measure></part>
+</score-partwise>
