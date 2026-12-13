@@ -2,11 +2,12 @@
 
 import base64
 import json
-import subprocess
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+
+from .media_process import run_tool
 
 
 def build_comparison(folder, score, ffmpeg):
@@ -27,7 +28,7 @@ def build_comparison(folder, score, ffmpeg):
     audio = {}
     for name, sound in [("original", original), ("corrected", corrected)]:
         dat = folder / (".ab-" + name + ".mp3")
-        subprocess.run(
+        run_tool(
             [
                 str(ffmpeg),
                 "-v",
@@ -49,8 +50,7 @@ def build_comparison(folder, score, ffmpeg):
                 "160k",
                 str(dat),
             ],
-            input=(gain * sound).astype("<f4").tobytes(),
-            check=True,
+            input_data=(gain * sound).astype("<f4").tobytes(),
         )
         audio[name] = base64.b64encode(dat.read_bytes()).decode("ascii")
         dat.unlink()

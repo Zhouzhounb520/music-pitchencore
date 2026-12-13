@@ -9,7 +9,6 @@ import json
 import math
 import os
 import re
-import subprocess
 import tempfile
 from pathlib import Path
 
@@ -17,6 +16,8 @@ import numpy as np
 import soundfile as sf
 from PIL import Image, ImageDraw, ImageFont
 from scipy.signal import resample_poly
+
+from .media_process import run_tool
 
 
 RATE = 24000
@@ -131,7 +132,7 @@ def _embedded_audio(tracks, folder, ffmpeg):
     result = {}
     for key, signal in tracks.items():
         target = folder / f"{key}.mp3"
-        subprocess.run(
+        run_tool(
             [
                 ffmpeg,
                 "-v",
@@ -153,8 +154,7 @@ def _embedded_audio(tracks, folder, ffmpeg):
                 "1",
                 str(target),
             ],
-            input=signal.astype("<f4").tobytes(),
-            check=True,
+            input_data=signal.astype("<f4").tobytes(),
         )
         result[key] = base64.b64encode(target.read_bytes()).decode("ascii")
     return result
@@ -363,7 +363,7 @@ def _make_video(data, tracks, folder, output, ffmpeg, font):
         + "".join(f"file '{n}'\nduration 0.04\n" for n in timeline),
         encoding="ascii",
     )
-    subprocess.run(
+    run_tool(
         [
             ffmpeg,
             "-v",
@@ -401,7 +401,6 @@ def _make_video(data, tracks, folder, output, ffmpeg, font):
             "+faststart",
             str(output),
         ],
-        check=True,
     )
 
 

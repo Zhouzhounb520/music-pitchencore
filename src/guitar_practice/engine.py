@@ -4,7 +4,6 @@ import copy
 import json
 import math
 import shutil
-import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -16,21 +15,7 @@ import soundfile as sf
 from scipy import ndimage, signal
 
 from ._psola import shift_voice
-
-
-def _run(args):
-    try:
-        proc = subprocess.run(
-            [str(a) for a in args],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
-    except FileNotFoundError as exc:
-        raise RuntimeError(f"Executable not found: {args[0]}") from exc
-    if proc.returncode:
-        raise RuntimeError(proc.stderr.decode(errors="replace")[-3500:])
-    return proc.stdout
+from .media_process import run_tool
 
 
 def _read(path, ffmpeg, ffprobe):
@@ -39,7 +24,7 @@ def _read(path, ffmpeg, ffprobe):
         data, rate = sf.read(str(path), dtype="float32", always_2d=True)
     else:
         info = json.loads(
-            _run(
+            run_tool(
                 [
                     ffprobe,
                     "-v",
@@ -52,7 +37,7 @@ def _read(path, ffmpeg, ffprobe):
                     "json",
                     path,
                 ]
-            )
+            ).stdout
         )
         if not info["streams"]:
             raise ValueError(f"No audio stream in {path}")
@@ -72,7 +57,7 @@ def _read(path, ffmpeg, ffprobe):
             duration = start + float(length)
             filters += ",apad"
             trim = ["-t", f"{duration:.9f}"]
-        raw = _run(
+        raw = run_tool(
             [
                 ffmpeg,
                 "-v",
@@ -93,7 +78,7 @@ def _read(path, ffmpeg, ffprobe):
                 "f32le",
                 "-",
             ]
-        )
+        ).stdout
         data = np.frombuffer(raw, dtype="<f4").reshape(-1, channels)
     if not len(data) or data.shape[1] not in (1, 2) or not np.isfinite(data).all():
         raise ValueError(f"Expected finite, nonempty mono or stereo audio: {path}")
@@ -123,7 +108,7 @@ def _separate(mix, rate, temp):
     name = "performance"
     pcm = temp / (name + ".wav")
     sf.write(str(pcm), mix, rate, subtype="FLOAT")
-    _run(
+    run_tool(
         [
             sys.executable,
             "-m",

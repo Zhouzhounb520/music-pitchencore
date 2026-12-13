@@ -186,7 +186,12 @@ class Studio:
         if service is None and self.work is not None:
             return
         env = dict(os.environ, PYTHONUTF8="1", PYTHONUNBUFFERED="1")
-        cmd = [sys.executable, "-m", "guitar_practice", *args]
+        python = Path(sys.executable)
+        if os.name == "nt" and python.name.lower() == "pythonw.exe":
+            console_python = python.with_name("python.exe")
+            if console_python.is_file():
+                python = console_python
+        cmd = [str(python), "-m", "guitar_practice", *args]
         try:
             process = subprocess.Popen(
                 cmd,

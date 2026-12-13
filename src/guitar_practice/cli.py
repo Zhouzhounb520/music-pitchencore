@@ -12,6 +12,7 @@ from zipfile import BadZipFile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
+from .media_process import run_tool
 from .score import import_musicxml, import_numbered, read_score, transpose, write_score
 
 
@@ -45,7 +46,7 @@ def video_stream(probe, path):
         "json",
         str(path),
     ]
-    return json.loads(subprocess.check_output(command))["streams"]
+    return json.loads(run_tool(command).stdout)["streams"]
 
 
 def mux(media, wav, out, ffmpeg, ffprobe):
@@ -76,11 +77,10 @@ def mux(media, wav, out, ffmpeg, ffprobe):
         "-movflags",
         "+faststart",
     ]
-    attempt = subprocess.run(base + ["-c:v", "copy", str(out)], capture_output=True)
+    attempt = run_tool(base + ["-c:v", "copy", str(out)], check=False)
     if attempt.returncode:
-        subprocess.run(
-            base + ["-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", str(out)],
-            check=True,
+        run_tool(
+            base + ["-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", str(out)]
         )
         return "h264-reencoded"
     return "copied"
