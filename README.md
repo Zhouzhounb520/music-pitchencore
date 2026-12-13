@@ -2,7 +2,18 @@
 
 把一段已经录好的吉他弹唱，做成一份可以点字试听的本地教材。选择歌词里的一个字，依次听目标旋律、本人原唱和同一次演唱的修音示范。也可以只放自己的吉他，录下新的一遍，检查具体哪一个转音改善了。
 
-**当前版本 0.1.0** 支持本机桌面工作台和命令行。音视频处理在本机执行，分轨模型首次使用需要下载权重。仓库自带原创示例的生成代码，输出为合成元音和模拟拨弦，适合测试音准和流程。真实歌手的音色保真度要用自己的录音试听。
+**当前版本 0.1.0** 支持本机桌面工作台和命令行。音视频处理在本机执行，分轨模型首次使用需要下载权重。
+
+## 先听两段 30 秒的吉他弹唱
+
+打开“同步对比”，按播放，在同一个字上切换“原弹唱”和“修音弹唱”。两版使用相同的试听增益，都带现场吉他。想练某个字，进入“逐字练习”，点歌词就能依次听到目标音、弹唱者的原声和修音示范。
+
+| 歌曲与原片区间 | 修音前后试听 | 逐字练习 | 逐句跟练视频 | 修音成片 |
+| --- | --- | --- | --- | --- |
+| 《有何不可》 · 0:00–0:30 | [同步对比](examples/performances/you-he-bu-ke/compare.html) · [原弹唱 MP3](examples/performances/you-he-bu-ke/original.mp3) · [修音 MP3](examples/performances/you-he-bu-ke/corrected.mp3) | [点字试听](examples/performances/you-he-bu-ke/practice.html) | [11 句 · 1:42](examples/performances/you-he-bu-ke/practice.mp4) | [30 秒视频](examples/performances/you-he-bu-ke/corrected.mp4) |
+| 《辞九门回忆》 · 1:03.400–1:33.400 | [同步对比](examples/performances/ci-jiu-men-hui-yi/compare.html) · [原弹唱 MP3](examples/performances/ci-jiu-men-hui-yi/original.mp3) · [修音 MP3](examples/performances/ci-jiu-men-hui-yi/corrected.mp3) | [点字试听](examples/performances/ci-jiu-men-hui-yi/practice.html) | [7 句 · 1:34](examples/performances/ci-jiu-men-hui-yi/practice.mp4) | [30 秒视频](examples/performances/ci-jiu-men-hui-yi/corrected.mp4) |
+
+在 GitHub 阅读时，可用 **Code → Download ZIP** 下载项目。解压后，用浏览器打开歌曲目录里的 `compare.html` 或 `practice.html` 就能离线试听，无需安装。逐句视频把每句的目标音、原唱、修音各播一遍。《辞九门回忆》最后的“花”可以拆开练 **1 → 2 → 1 → 低 6**，收尾保留了现场吉他余音。
 
 ## 在本机打开
 
@@ -86,4 +97,4 @@ guitar-practice edit --media demo-out/input/performance.wav --score phrase.json 
 python -m unittest discover -s tests
 ```
 
-项目代码按 [GPL-3.0-or-later](LICENSE) 发布，第三方依赖及外部模型遵循各自许可。原创合成示例由仓库内代码生成。请用自制或获授权的素材发布演示与练习包。本地生成操作不上传素材，启动的编辑器和练习服务器仅监听本机回环地址。
+项目代码按 [GPL-3.0-or-later](LICENSE) 发布，第三方依赖及外部模型遵循各自许可。两段真人翻唱供项目演示，录音、画面及所涉词曲的权利归各自权利人。另附的原创合成示例由仓库内代码生成。请用自制或获授权的素材发布演示与练习包。本地生成操作不上传素材，启动的编辑器和练习服务器仅监听本机回环地址。

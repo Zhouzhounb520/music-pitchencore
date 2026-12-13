@@ -16,3 +16,11 @@ private/
 *.npz
 *.ckpt
 *.pt
+!/examples/performances/you-he-bu-ke/original.mp3
+!/examples/performances/you-he-bu-ke/corrected.mp3
+!/examples/performances/you-he-bu-ke/corrected.mp4
+!/examples/performances/you-he-bu-ke/practice.mp4
+!/examples/performances/ci-jiu-men-hui-yi/original.mp3
+!/examples/performances/ci-jiu-men-hui-yi/corrected.mp3
+!/examples/performances/ci-jiu-men-hui-yi/corrected.mp4
+!/examples/performances/ci-jiu-men-hui-yi/practice.mp4
