@@ -1,1 +1,1 @@
-"""Score-guided local guitar and vocal practice."""
+"""music-pitchencore: local score-guided vocal pitch correction and practice."""

@@ -81,13 +81,13 @@ class Studio:
         self.vars["strength"].set("0.93")
         self.vars["transpose"].set("0")
         self.status = tk.StringVar(root, "请选择自己的素材，或先生成原创示例。")
-        root.title("吉他弹唱 · 本地修音与对照练习")
+        root.title("天籁修音 · music-pitchencore")
         root.minsize(710, 470)
         frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(1, weight=1)
         ttk.Label(
-            frame, text="吉他弹唱修音与对照练习", font=("TkDefaultFont", 17, "bold")
+            frame, text="天籁修音 · 修音与对照练习", font=("TkDefaultFont", 17, "bold")
         ).grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 12))
         rows = (
             ("media", "弹唱视频 / 录音"),

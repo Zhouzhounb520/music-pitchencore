@@ -1,8 +1,8 @@
-# 吉他弹唱修音与逐字练习
+# 天籁修音 · music-pitchencore
 
-把一段已经录好的吉他弹唱，做成一份可以点字试听的本地教材。选择歌词里的一个字，依次听目标旋律、本人原唱和同一次演唱的修音示范。也可以只放自己的吉他，录下新的一遍，检查具体哪一个转音改善了。
+天籁修音按谱调整你录下的人声音高，再用同一次演唱生成练习材料。点一个字，对照目标音、自己的原唱和修音示范；选一句，跟着伴奏重唱，就能听出哪一个音更接近目标。首版用吉他弹唱演示。
 
-**当前版本 0.1.0** 支持本机桌面工作台和命令行。音视频处理在本机执行，分轨模型首次使用需要下载权重。
+**当前版本 0.1.1** 支持本机桌面工作台和命令行。音视频处理在本机执行，分轨模型首次使用需要下载权重。
 
 ## 先听两段 30 秒的吉他弹唱
 
@@ -19,15 +19,15 @@
 
 需要 Python 3.10–3.12（建议 3.12）、包含 `ffmpeg` 和 `ffprobe` 的 FFmpeg，以及支持中文的字体。FFmpeg 需包含 H.264、AAC、MP3 编码器。Windows 通常已有微软雅黑，Linux 可安装 Noto Sans CJK。桌面工作台需要带 Tk 的 Python，也可直接使用命令行。
 
-在项目目录运行以下命令（Windows PowerShell）：
+在项目目录运行以下命令（Windows PowerShell）。已有脚本可继续用旧命令 `guitar-practice`。
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
-.\.venv\Scripts\python.exe -m guitar_practice studio
+.\.venv\Scripts\music-pitchencore.exe studio
 ```
 
-装好后也可以双击 **启动本地工作台.cmd**。macOS / Linux 用 `python3 -m venv .venv` 建环境，激活后用 `python -m pip install -e .` 和 `guitar-practice studio`。如果 FFmpeg 未加入 PATH，可设置环境变量 `FFMPEG`、`FFPROBE` 指向各自的可执行文件。
+装好后也可以双击 **启动本地工作台.cmd**。macOS / Linux 用 `python3 -m venv .venv` 建环境，激活后用 `python -m pip install -e .` 和 `music-pitchencore studio`。如果 FFmpeg 未加入 PATH，可设置环境变量 `FFMPEG`、`FFPROBE` 指向各自的可执行文件。
 
 工作台可以生成原创示例，也可以选择自己的视频。点“导入乐谱…”读取 MusicXML、MXL 或手录简谱表格，已有校准过的 JSON 词谱可直接选用。选好词谱和输出目录后点击生成。只有手机混录、没有单独人声轨时，需要下面的分轨依赖：
 
@@ -44,9 +44,9 @@ python -m pip install -e ".[separation]"
 以下命令在已激活、已安装本项目的环境中运行。示例约 27 秒，包含稳定音、故意唱偏的音、一字多音和扫弦。
 
 ```sh
-guitar-practice demo --out demo-out/input
-guitar-practice render --score demo-out/input/score.json --media demo-out/input/performance.wav --vocal demo-out/input/vocal.wav --guitar demo-out/input/guitar.wav --out demo-out/result
-guitar-practice serve demo-out/result --open
+music-pitchencore demo --out demo-out/input
+music-pitchencore render --score demo-out/input/score.json --media demo-out/input/performance.wav --vocal demo-out/input/vocal.wav --guitar demo-out/input/guitar.wav --out demo-out/result
+music-pitchencore serve demo-out/result --open
 ```
 
 点字即听三段，选字内的起止音可单练转折。“只听吉他”用于回唱；在 localhost 页上允许麦克风后，可以录下、回听及下载新唱的一遍。用耳机避免吉他从扬声器串入麦克风。重唱按录音时间轴与目标比较，明显晚进或自由改变速度会影响测量。
@@ -65,25 +65,25 @@ guitar-practice serve demo-out/result --open
 **手机混录。** 有已对齐词谱时直接传视频。若已有从原片分离且对齐的人声，附上 `--vocal vocals.wav` 即可，程序会把原混音减去该声部作为伴奏。若是独立录制的吉他和人声，两条轨的零点和总长度需相同，分别传 `--vocal` 与 `--guitar`。可额外给 `--media` 提供画面。
 
 ```sh
-guitar-practice render --media performance.mp4 --score aligned.json --strength 0.93 --out output/song
+music-pitchencore render --media performance.mp4 --score aligned.json --strength 0.93 --out output/song
 ```
 
 **带歌词的 MusicXML。** 导入实际演唱顺序的单声部旋律（支持未压缩 XML 和 MXL）。谱中的速度、休止、时值、同字多音和连结线会转成秒。多声部文件用 `--part P1` 选主旋律；请先在制谱软件展开反复、跳转，给要单独练的倚音写明时值。伴奏和弦谱无法唯一确定人声旋律。速度可用 `--bpm` 覆盖，整体起点可用 `--offset` 平移。
 
 ```sh
-guitar-practice import-score examples/first-phrase.musicxml --out phrase.json
+music-pitchencore import-score examples/first-phrase.musicxml --out phrase.json
 ```
 
 **图片简谱。** 按示例表格手工录入即可。字段用 Tab 分隔，时间单位为从录像开头起的秒数。每行一个目标音，歌词填 `~` 表示延续前一个字。音级支持 `1`、`低6`、`高1`、`♭3` 等写法。输入 `--tonic-hz` 的是现场简谱“1”的实际频率。此版本采用人工确认的谱音和对齐，不含整页图片自动识谱。
 
 ```sh
-guitar-practice import-numbered examples/first-phrase.tsv --tonic-hz 293.6648 --title 我的练习 --out phrase.json
-guitar-practice edit --media demo-out/input/performance.wav --score phrase.json --out aligned.json
+music-pitchencore import-numbered examples/first-phrase.tsv --tonic-hz 293.6648 --title 我的练习 --out phrase.json
+music-pitchencore edit --media demo-out/input/performance.wav --score phrase.json --out aligned.json
 ```
 
 本地校准页可叠听目标音与原片，逐字拖动实际发音边界，修改目标音的时间和频率，或标记“这个字保留原唱”。`start/end` 管谱音与修音时段，`audioStart/audioEnd` 管原唱试听的字头字尾。编辑后的 JSON 可再次生成。音符级 `keepOriginal: true` 也可直接写入 JSON。要重复生成同一输出目录，加 `--replace`；程序先完成新结果，再将上一版另存为相邻的 `.previous-…` 目录。
 
-**调高。** 优先试听谱音与现场吉他。比如谱面降 A 而现场是 G，生成时传 `--transpose -1`，若还低 20 音分则传 `--transpose -1.20`。已在编辑器移调并保存的谱，无须再传同一移调量。单有吉他 WAV 时可用 `guitar-practice key-hint --guitar guitar.wav --score phrase.json` 查看保守估计。该提示基于大调音级分布和分段一致性，证据不足会请用户试听，不自动改谱。
+**调高。** 优先试听谱音与现场吉他。比如谱面降 A 而现场是 G，生成时传 `--transpose -1`，若还低 20 音分则传 `--transpose -1.20`。已在编辑器移调并保存的谱，无须再传同一移调量。单有吉他 WAV 时可用 `music-pitchencore key-hint --guitar guitar.wav --score phrase.json` 查看保守估计。该提示基于大调音级分布和分段一致性，证据不足会请用户试听，不自动改谱。
 
 ## 怎样判断吉他和音色有没有保住
 

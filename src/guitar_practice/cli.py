@@ -194,7 +194,7 @@ def serve(args):
 
 def parser():
     root = argparse.ArgumentParser(
-        prog="guitar-practice", description="本地吉他弹唱修音与练习"
+        prog="music-pitchencore", description="天籁修音 · 本地人声修音与对照练习"
     )
     actions = root.add_subparsers(dest="action", required=True)
     actions.add_parser("studio", help="打开本地桌面界面")
